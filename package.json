@@ -1,0 +1,67 @@
+{
+  "name": "playwright-framework",
+  "version": "1.0.0",
+  "description": "Enterprise-grade Playwright TypeScript test automation framework targeting saucedemo.com",
+  "scripts": {
+    "test": "playwright test --config=config/playwright.config.ts",
+    "test:smoke": "playwright test --config=config/playwright.config.ts --grep @smoke",
+    "test:regression": "playwright test --config=config/playwright.config.ts --grep @regression",
+    "test:dev": "cross-env ENV=dev playwright test --config=config/playwright.config.ts",
+    "test:qa": "cross-env ENV=qa playwright test --config=config/playwright.config.ts",
+    "test:prod": "cross-env ENV=prod playwright test --config=config/playwright.config.ts",
+    "test:headed": "cross-env HEADLESS=false playwright test --config=config/playwright.config.ts",
+    "test:debug": "cross-env HEADLESS=false playwright test --config=config/playwright.config.ts --debug",
+    "test:chromium": "playwright test --config=config/playwright.config.ts --project=chromium",
+    "test:firefox": "playwright test --config=config/playwright.config.ts --project=firefox",
+    "test:webkit": "playwright test --config=config/playwright.config.ts --project=webkit",
+    "test:mobile": "playwright test --config=config/playwright.config.ts --project=mobile-chrome",
+    "test:shard": "playwright test --config=config/playwright.config.ts --shard=$SHARD",
+    "report:html": "playwright show-report reports/html",
+    "report:allure": "allure generate reports/allure-results -o reports/allure-report --clean && allure open reports/allure-report",
+    "allure:serve": "allure serve reports/allure-results",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write \"**/*.{ts,json,md,mjs}\"",
+    "format:check": "prettier --check \"**/*.{ts,json,md,mjs}\"",
+    "typecheck": "tsc --noEmit",
+    "install:browsers": "playwright install",
+    "install:browsers:deps": "playwright install --with-deps",
+    "clean": "rimraf reports test-results",
+    "prepare": "husky"
+  },
+  "dependencies": {
+    "axios": "^1.7.9",
+    "dotenv": "^16.4.7",
+    "winston": "^3.17.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.1",
+    "@eslint/js": "^9.20.1",
+    "@playwright/test": "^1.58.2",
+    "@types/node": "^22.13.14",
+    "allure-commandline": "^2.32.0",
+    "allure-playwright": "^3.0.4",
+    "cross-env": "^7.0.3",
+    "eslint": "^9.20.1",
+    "eslint-config-prettier": "^10.0.1",
+    "eslint-plugin-playwright": "^2.2.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^15.4.3",
+    "prettier": "^3.4.2",
+    "rimraf": "^6.0.1",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.24.1"
+  },
+  "lint-staged": {
+    "*.ts": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md,mjs}": [
+      "prettier --write"
+    ]
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

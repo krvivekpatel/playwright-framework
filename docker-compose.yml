@@ -1,0 +1,35 @@
+version: '3.8'
+
+services:
+  playwright:
+    build: .
+    environment:
+      - ENV=${ENV:-qa}
+      - CI=true
+      - HEADLESS=true
+      - LOG_LEVEL=info
+    volumes:
+      - ./reports:/app/reports
+      - ./test-results:/app/test-results
+    command: npm test
+
+  playwright-smoke:
+    build: .
+    environment:
+      - ENV=${ENV:-dev}
+      - CI=true
+      - HEADLESS=true
+    volumes:
+      - ./reports:/app/reports
+    command: npm run test:smoke
+
+  playwright-chromium:
+    build: .
+    environment:
+      - ENV=${ENV:-qa}
+      - CI=true
+      - HEADLESS=true
+    volumes:
+      - ./reports:/app/reports
+      - ./test-results:/app/test-results
+    command: npm run test:chromium

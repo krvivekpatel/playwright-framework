@@ -1,0 +1,9 @@
+{
+  "baseUrl": "https://www.saucedemo.com",
+  "apiBaseUrl": "https://www.saucedemo.com",
+  "timeout": 30000,
+  "retries": 1,
+  "workers": 4,
+  "headless": true,
+  "slowMo": 0
+}
