@@ -21,8 +21,9 @@ Welcome to the team! This guide walks you through everything you need to know to
 9. [Utilities](#9-utilities)
 10. [CI/CD Pipeline](#10-cicd-pipeline)
 11. [Code Quality](#11-code-quality)
-12. [Best Practices](#12-best-practices)
-13. [Troubleshooting](#13-troubleshooting)
+12. [Global Setup & Teardown](#12-global-setup--teardown)
+13. [Best Practices](#13-best-practices)
+14. [Troubleshooting](#14-troubleshooting)
 
 ---
 
@@ -782,7 +783,98 @@ git commit --no-verify -m "your message"
 
 ---
 
-## 12. Best Practices
+## 12. Global Setup & Teardown
+
+Every test run passes through two framework-level lifecycle hooks that run **once** — outside any browser or test worker.
+
+### How it fits into the run lifecycle
+
+```
+npm run test:smoke
+       │
+       ▼
+┌─────────────────────────────┐
+│   global-setup.ts           │  ← runs once before any browser opens
+│   1. Print run config       │
+│   2. Create output dirs     │
+│   3. Health check (3 tries) │
+│   4. Write run-metadata.json│
+└─────────────┬───────────────┘
+              │ (aborts entire run if health check fails)
+              ▼
+┌─────────────────────────────┐
+│   Tests execute             │  ← all specs, all workers
+│   (smoke / regression)      │
+└─────────────┬───────────────┘
+              ▼
+┌─────────────────────────────┐
+│   global-teardown.ts        │  ← runs once after all tests finish
+│   1. Read run-metadata.json │
+│   2. Print wall-clock time  │
+│   3. Print pass/fail summary│
+│   4. List failed test names │
+│   5. Update run-metadata    │
+└─────────────────────────────┘
+```
+
+### Environment Health Check
+
+Before a single browser is launched, `global-setup.ts` sends an HTTP GET to `config.baseUrl`. If the server is not reachable the run is **aborted immediately** with a clear error — no wasted browser launches, no cryptic "navigation timeout" failures buried inside 50 test results.
+
+```
+╔══════════════════════════════════════════════════════════╗
+║           ENVIRONMENT HEALTH CHECK FAILED                ║
+╚══════════════════════════════════════════════════════════╝
+
+  Environment : qa
+  URL         : https://www.saucedemo.com
+  Attempts    : 3
+  Last error  : fetch failed
+
+  Tests will NOT run. Verify the environment is reachable
+  and re-run once it is healthy.
+```
+
+**Retry behaviour:** 3 attempts with an increasing delay (2 s, 4 s). Any HTTP status below 500 is considered healthy (the server is up).
+
+### run-metadata.json
+
+`global-setup.ts` writes `reports/run-metadata.json` at the start of every run. `global-teardown.ts` appends the end time and results before exiting. This file is uploaded as a CI artifact and contains the complete run context:
+
+```json
+{
+  "startTime": "2026-03-30T08:00:00.000Z",
+  "env": "qa",
+  "baseUrl": "https://www.saucedemo.com",
+  "headless": true,
+  "retries": 2,
+  "workers": 2,
+  "timeout": 45000,
+  "nodeVersion": "v20.11.0",
+  "platform": "linux",
+  "endTime": "2026-03-30T08:04:32.110Z",
+  "wallTimeMs": 272110,
+  "results": {
+    "total": 15,
+    "passed": 15,
+    "failed": 0,
+    "skipped": 0,
+    "passRate": "100.0%"
+  }
+}
+```
+
+### Key files
+
+| File | Purpose |
+|---|---|
+| [config/global-setup.ts](config/global-setup.ts) | Health check, directory creation, metadata write |
+| [config/global-teardown.ts](config/global-teardown.ts) | Final summary logging, metadata update |
+| [config/playwright.config.ts](config/playwright.config.ts) | Wires both via `globalSetup` / `globalTeardown` |
+
+---
+
+## 13. Best Practices
 
 ### Test writing
 
@@ -815,7 +907,7 @@ git commit --no-verify -m "your message"
 
 ---
 
-## 13. Troubleshooting
+## 14. Troubleshooting
 
 ### `playwright is not recognized` or `Cannot find module '@playwright/test'`
 

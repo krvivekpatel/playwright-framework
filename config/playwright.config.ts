@@ -3,6 +3,8 @@ import config from './config';
 
 export default defineConfig({
   testDir: '../tests',
+  globalSetup: './global-setup',
+  globalTeardown: './global-teardown',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: config.retries,

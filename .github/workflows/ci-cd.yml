@@ -84,6 +84,22 @@ jobs:
           path: reports/allure-results/
           retention-days: 7
 
+      - name: Upload run metadata
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: run-metadata-${{ matrix.browser }}-${{ matrix.shardIndex }}
+          path: reports/run-metadata.json
+          retention-days: 7
+
+      - name: Upload Winston logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-${{ matrix.browser }}-${{ matrix.shardIndex }}
+          path: reports/logs/
+          retention-days: 7
+
   report:
     name: Publish Reports
     needs: test
@@ -135,3 +151,32 @@ jobs:
           name: summary-report
           path: reports/summary.html
           retention-days: 30
+
+      - name: Download run metadata artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: run-metadata-*
+          path: artifacts/run-metadata
+          merge-multiple: false
+
+      - name: Print run metadata summary
+        run: |
+          echo "## Run Metadata per Shard" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          for file in artifacts/run-metadata/*/run-metadata.json; do
+            if [ -f "$file" ]; then
+              env_name=$(jq -r '.env' "$file")
+              base_url=$(jq -r '.baseUrl' "$file")
+              start=$(jq -r '.startTime' "$file")
+              end=$(jq -r '.endTime // "in progress"' "$file")
+              wall=$(jq -r 'if .wallTimeMs then "\(.wallTimeMs / 1000 | floor)s" else "n/a" end' "$file")
+              total=$(jq -r '.results.total // "n/a"' "$file")
+              passed=$(jq -r '.results.passed // "n/a"' "$file")
+              failed=$(jq -r '.results.failed // "n/a"' "$file")
+              rate=$(jq -r '.results.passRate // "n/a"' "$file")
+              echo "| Env | URL | Start | Wall Time | Total | Passed | Failed | Pass Rate |" >> $GITHUB_STEP_SUMMARY
+              echo "|---|---|---|---|---|---|---|---|" >> $GITHUB_STEP_SUMMARY
+              echo "| $env_name | $base_url | $start | $wall | $total | $passed | $failed | $rate |" >> $GITHUB_STEP_SUMMARY
+              echo "" >> $GITHUB_STEP_SUMMARY
+            fi
+          done
