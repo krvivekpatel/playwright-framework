@@ -10,31 +10,18 @@ export interface UserData {
 }
 
 export interface Users {
-  standard: UserData;
-  lockedOut: UserData;
-  problem: UserData;
-  performanceGlitch: UserData;
-}
-
-export interface CheckoutData {
-  firstName: string;
-  lastName: string;
-  zipCode: string;
-}
-
-export interface ProductData {
-  name: string;
-  price: number;
+  admin: UserData;
+  invalid: UserData;
 }
 
 export interface TestData {
-  checkout: CheckoutData;
-  products: ProductData[];
   errorMessages: {
-    lockedOut: string;
+    invalidCredentials: string;
     emptyUsername: string;
     emptyPassword: string;
   };
+  dashboardTitle: string;
+  loginPath: string;
 }
 
 type DataFixtures = {

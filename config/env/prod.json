@@ -1,6 +1,6 @@
 {
-  "baseUrl": "https://www.saucedemo.com",
-  "apiBaseUrl": "https://www.saucedemo.com",
+  "baseUrl": "https://opensource-demo.orangehrmlive.com",
+  "apiBaseUrl": "https://opensource-demo.orangehrmlive.com/web/index.php/api/v2",
   "timeout": 60000,
   "retries": 3,
   "workers": 1,

@@ -1,0 +1,31 @@
+{
+  "vacancies": [
+    {
+      "jobTitle": "Software Engineer",
+      "vacancyName": "SE Vacancy 01",
+      "hiringManager": "Peter Mac Anderson",
+      "numOfPositions": "2",
+      "description": "Looking for a junior software engineer",
+      "status": "Active"
+    },
+    {
+      "jobTitle": "Software Engineer",
+      "vacancyName": "SE Vacancy 02",
+      "hiringManager": "Peter Mac Anderson",
+      "numOfPositions": "1",
+      "description": "Mid-level software engineer opening",
+      "status": "Active"
+    },
+    {
+      "jobTitle": "Software Engineer",
+      "vacancyName": "SE Vacancy 03",
+      "hiringManager": "Peter Mac Anderson",
+      "numOfPositions": "3",
+      "description": "Senior software engineer position",
+      "status": "Active"
+    }
+  ],
+  "recruitmentModulePath": "/web/index.php/recruitment/viewRecruitmentModule",
+  "addVacancyPath": "/web/index.php/recruitment/addJobVacancy",
+  "pageHeading": "Recruitment"
+}

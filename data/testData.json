@@ -1,19 +1,9 @@
 {
-  "checkout": {
-    "firstName": "John",
-    "lastName": "Doe",
-    "zipCode": "10001"
-  },
-  "products": [
-    { "name": "Sauce Labs Backpack", "price": 29.99 },
-    { "name": "Sauce Labs Bike Light", "price": 9.99 },
-    { "name": "Sauce Labs Bolt T-Shirt", "price": 15.99 },
-    { "name": "Sauce Labs Fleece Jacket", "price": 49.99 },
-    { "name": "Sauce Labs Onesie", "price": 7.99 }
-  ],
   "errorMessages": {
-    "lockedOut": "Epic sadface :( Sorry, this user has been locked out.",
-    "emptyUsername": "Epic sadface :( Username is required",
-    "emptyPassword": "Epic sadface :( Password is required"
-  }
+    "invalidCredentials": "Invalid credentials",
+    "emptyUsername": "Required",
+    "emptyPassword": "Required"
+  },
+  "dashboardTitle": "Dashboard",
+  "loginPath": "/web/index.php/auth/login"
 }

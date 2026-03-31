@@ -1,26 +1,14 @@
 {
-  "standard": {
-    "username": "standard_user",
-    "password": "secret_sauce",
-    "role": "standard",
-    "description": "Standard user with full access"
+  "admin": {
+    "username": "Admin",
+    "password": "admin123",
+    "role": "admin",
+    "description": "Default administrator for OrangeHRM demo instance"
   },
-  "lockedOut": {
-    "username": "locked_out_user",
-    "password": "secret_sauce",
-    "role": "locked",
-    "description": "User locked out of the system"
-  },
-  "problem": {
-    "username": "problem_user",
-    "password": "secret_sauce",
-    "role": "problem",
-    "description": "User experiencing UI problems"
-  },
-  "performanceGlitch": {
-    "username": "performance_glitch_user",
-    "password": "secret_sauce",
-    "role": "performance",
-    "description": "User with simulated performance delays"
+  "invalid": {
+    "username": "invaliduser",
+    "password": "wrongpassword",
+    "role": "invalid",
+    "description": "Non-existent user for negative test cases"
   }
 }

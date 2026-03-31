@@ -1,0 +1,24 @@
+{
+  "newUsers": [
+    {
+      "userRole": "ESS",
+      "employeeName": "Peter Mac Anderson",
+      "username": "testuser_01",
+      "password": "Test@1234",
+      "confirmPassword": "Test@1234",
+      "status": "Enabled"
+    },
+    {
+      "userRole": "ESS",
+      "employeeName": "Linda Jane Anderson",
+      "username": "testuser_02",
+      "password": "Test@1234",
+      "confirmPassword": "Test@1234",
+      "status": "Enabled"
+    }
+  ],
+  "searchUserRole": "ESS",
+  "adminModulePath": "/web/index.php/admin/viewSystemUsers",
+  "addUserPath": "/web/index.php/admin/saveSystemUser",
+  "pageHeading": "System Users"
+}

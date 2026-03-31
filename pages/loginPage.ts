@@ -1,8 +1,9 @@
 import type { Page, Locator } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { BasePage } from './basePage';
 import logger from '../utils/logger';
 
-export interface LoginCredentials {
+export interface Credentials {
   username: string;
   password: string;
 }
@@ -11,46 +12,56 @@ export class LoginPage extends BasePage {
   readonly usernameInput: Locator;
   readonly passwordInput: Locator;
   readonly loginButton: Locator;
-  readonly errorMessage: Locator;
-  readonly loginLogo: Locator;
+  readonly errorAlert: Locator;
+  readonly usernameError: Locator;
+  readonly passwordError: Locator;
 
   constructor(page: Page) {
     super(page);
-    this.usernameInput = page.locator('[data-test="username"]');
-    this.passwordInput = page.locator('[data-test="password"]');
-    this.loginButton = page.locator('[data-test="login-button"]');
-    this.errorMessage = page.locator('[data-test="error"]');
-    this.loginLogo = page.locator('.login_logo');
+    this.usernameInput = page.locator('input[name="username"]');
+    this.passwordInput = page.locator('input[name="password"]');
+    this.loginButton = page.getByRole('button', { name: 'Login' });
+    this.errorAlert = page.locator('.oxd-alert-content-text');
+    this.usernameError = page.locator(
+      '.oxd-form-row:has(input[name="username"]) .oxd-input-field-error-message'
+    );
+    this.passwordError = page.locator(
+      '.oxd-form-row:has(input[name="password"]) .oxd-input-field-error-message'
+    );
   }
 
   async navigate(): Promise<void> {
-    await super.navigate('/');
-    logger.info('Navigated to Login page');
+    await super.navigate('/web/index.php/auth/login');
+    logger.info('Navigated to OrangeHRM login page');
   }
 
-  async login(credentials: LoginCredentials): Promise<void> {
+  async login(credentials: Credentials): Promise<void> {
     logger.info(`Attempting login as: ${credentials.username}`);
     await this.fillInput(this.usernameInput, credentials.username);
     await this.fillInput(this.passwordInput, credentials.password);
     await this.clickElement(this.loginButton);
   }
 
-  async getErrorMessage(): Promise<string> {
-    return this.getText(this.errorMessage);
-  }
-
-  async isErrorVisible(): Promise<boolean> {
-    return this.isVisible(this.errorMessage);
+  async loginWithEmptyFields(): Promise<void> {
+    logger.info('Submitting login form with empty fields');
+    await this.clickElement(this.loginButton);
   }
 
   async assertLoginSuccess(): Promise<void> {
-    await this.assertUrl(/inventory/);
-    logger.info('Login successful — redirected to inventory page');
+    await this.page.waitForURL(/\/web\/index\.php\/dashboard\/index/, { timeout: 20000 });
+    logger.info('Login successful — on OrangeHRM dashboard');
   }
 
-  async assertLoginError(expectedMessage: string): Promise<void> {
-    await this.assertVisible(this.errorMessage, 'Error message should be visible after failed login');
-    await this.assertText(this.errorMessage, expectedMessage);
+  async assertInvalidCredentialsError(expectedMessage: string): Promise<void> {
+    await this.waitForElement(this.errorAlert);
+    await expect(this.errorAlert).toContainText(expectedMessage);
     logger.warn(`Login error verified: ${expectedMessage}`);
+  }
+
+  async assertEmptyFieldErrors(expectedMessage: string): Promise<void> {
+    await this.waitForElement(this.usernameError);
+    await expect(this.usernameError).toHaveText(expectedMessage);
+    await this.waitForElement(this.passwordError);
+    await expect(this.passwordError).toHaveText(expectedMessage);
   }
 }

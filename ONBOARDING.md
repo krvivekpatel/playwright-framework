@@ -29,7 +29,7 @@ Welcome to the team! This guide walks you through everything you need to know to
 
 ## 1. Framework Overview
 
-This is an **enterprise-grade Playwright TypeScript test automation framework** targeting [saucedemo.com](https://www.saucedemo.com).
+This is an **enterprise-grade Playwright TypeScript test automation framework** targeting [OrangeHRM](https://opensource-demo.orangehrmlive.com) — an open-source Human Resource Management web application built with Vue.js and the OXD component library.
 
 ### Key Features at a Glance
 
@@ -152,25 +152,29 @@ playwright-framework/
 │
 ├── pages/                          # Page Object Model classes
 │   ├── basePage.ts                 # Abstract base class — shared actions & assertions
-│   ├── loginPage.ts                # Login page interactions
-│   ├── inventoryPage.ts            # Product listing page
-│   ├── cartPage.ts                 # Shopping cart page
-│   └── checkoutPage.ts             # Checkout multi-step flow
+│   ├── loginPage.ts                # OrangeHRM login page
+│   ├── dashboardPage.ts            # Post-login dashboard — top nav, module links, logout
+│   ├── adminUsersPage.ts           # Admin > System Users — list, search, Add button
+│   ├── addUserPage.ts              # Add User form — role, employee, credentials
+│   └── recruitmentPage.ts         # Recruitment module — vacancies list + Add Vacancy form
 │
 ├── fixtures/                       # Playwright fixture extensions
-│   ├── pageFixtures.ts             # Injects page objects into tests
-│   └── testFixtures.ts             # Injects test data into tests
+│   ├── pageFixtures.ts             # Injects all 5 page objects into tests
+│   └── testFixtures.ts             # Injects users + testData from JSON
 │
 ├── tests/                          # Test suites
 │   ├── baseTest.ts                 # Central re-export (import test/expect from here)
 │   ├── smoke/
-│   │   └── login.spec.ts           # @smoke tagged login tests
+│   │   └── login.spec.ts           # @smoke: login positive + negative cases
 │   └── regression/
-│       └── checkout.spec.ts        # @regression tagged checkout tests
+│       ├── adminUsers.spec.ts      # @regression: add + verify 2 system users
+│       └── recruitment.spec.ts    # @regression: add 3 job vacancies
 │
 ├── data/                           # Static test data (JSON)
-│   ├── users.json                  # User credentials for each persona
-│   └── testData.json               # Products, checkout info, error messages
+│   ├── users.json                  # Admin credentials and invalid user
+│   ├── testData.json               # Error messages, paths
+│   ├── adminUsers.json             # 2 new users to create via Admin module
+│   └── recruitment.json           # 3 job vacancies to create via Recruitment module
 │
 ├── utils/                          # Utility / helper modules
 │   ├── logger.ts                   # Winston logger (console + file)
@@ -217,30 +221,32 @@ playwright-framework/
 └────────────────────┬────────────────────────────────────┘
                      │ extends
                      ▼
-┌──────────────────────────────┐  ┌──────────────────────┐
-│       testFixtures.ts        │  │   pageFixtures.ts     │
-│   Injects: users, testData   │  │   Injects: loginPage  │
-│   (from data/*.json)         │  │   inventoryPage       │
-│                              │  │   cartPage            │
-│                              │  │   checkoutPage        │
-└──────────────────────────────┘  └──────────┬───────────┘
-                                             │ creates
-                                             ▼
-                               ┌──────────────────────────┐
-                               │      pages/*.ts           │
-                               │  BasePage (abstract)      │
-                               │    └── LoginPage          │
-                               │    └── InventoryPage      │
-                               │    └── CartPage           │
-                               │    └── CheckoutPage       │
-                               └──────────────────────────┘
+┌──────────────────────────────┐  ┌──────────────────────────────┐
+│       testFixtures.ts        │  │      pageFixtures.ts          │
+│   Injects: users, testData   │  │   Injects: loginPage          │
+│   (from data/*.json)         │  │   dashboardPage               │
+│                              │  │   adminUsersPage              │
+│                              │  │   addUserPage                 │
+│                              │  │   recruitmentPage             │
+└──────────────────────────────┘  └──────────────┬───────────────┘
+                                                 │ creates
+                                                 ▼
+                               ┌──────────────────────────────┐
+                               │        pages/*.ts             │
+                               │  BasePage (abstract)          │
+                               │    └── LoginPage              │
+                               │    └── DashboardPage          │
+                               │    └── AdminUsersPage         │
+                               │    └── AddUserPage            │
+                               │    └── RecruitmentPage        │
+                               └──────────────────────────────┘
                                              │ uses
                                              ▼
-                               ┌──────────────────────────┐
-                               │      utils/*.ts           │
-                               │  logger, helpers,         │
-                               │  apiUtils, reporter       │
-                               └──────────────────────────┘
+                               ┌──────────────────────────────┐
+                               │        utils/*.ts             │
+                               │  logger, helpers,             │
+                               │  apiUtils, reporter           │
+                               └──────────────────────────────┘
 ```
 
 ---
@@ -254,32 +260,45 @@ Every page in the application under test has a corresponding class in the [pages
 - Extend `BasePage` ([pages/basePage.ts](pages/basePage.ts))
 - Define locators as `readonly` class properties
 - Expose methods that represent user actions
-- Do **not** contain assertions (assertions live in tests or dedicated `assert*` methods)
+- Do **not** contain raw assertions (assertions live in tests or dedicated `assert*` methods)
 
 #### Example — LoginPage
 
 ```typescript
 // pages/loginPage.ts
 export class LoginPage extends BasePage {
-  // Locators — defined once, reused everywhere
-  readonly usernameInput = this.page.locator('[data-test="username"]');
-  readonly passwordInput = this.page.locator('[data-test="password"]');
-  readonly loginButton   = this.page.locator('[data-test="login-button"]');
-  readonly errorMessage  = this.page.locator('[data-test="error"]');
+  // OrangeHRM uses Vue.js + OXD component library — no data-test attributes
+  readonly usernameInput = this.page.locator('input[name="username"]');
+  readonly passwordInput = this.page.locator('input[name="password"]');
+  readonly loginButton   = this.page.getByRole('button', { name: 'Login' });
+  readonly errorAlert    = this.page.locator('.oxd-alert-content-text');
 
-  // Actions — describe what a user does
-  async login(credentials: LoginCredentials): Promise<void> {
+  async login(credentials: Credentials): Promise<void> {
     await this.fillInput(this.usernameInput, credentials.username);
     await this.fillInput(this.passwordInput, credentials.password);
     await this.clickElement(this.loginButton);
   }
 
-  // Assertions — describe what we verify
   async assertLoginSuccess(): Promise<void> {
-    await this.assertUrl(/inventory/);
+    await this.page.waitForURL(/\/web\/index\.php\/dashboard\/index/);
   }
 }
 ```
+
+#### OXD Selector Patterns
+
+OrangeHRM's OXD component library does not expose `data-test` attributes. Use these stable patterns:
+
+| Element | Selector |
+|---|---|
+| Text input | `input[name="..."]` or `.oxd-input` |
+| Dropdown | `.oxd-select-wrapper` (click to open) → `.oxd-select-option` |
+| Autocomplete | `input[placeholder="Type for hints..."]` → `.oxd-autocomplete-option` |
+| Button | `getByRole('button', { name: '...' })` or `.oxd-button` |
+| Error alert | `.oxd-alert-content-text` |
+| Field validation | `.oxd-input-field-error-message` |
+| Success toast | `.oxd-toast--success` |
+| Table rows | `.oxd-table-body .oxd-table-row` |
 
 #### BasePage Helpers
 
@@ -318,10 +337,11 @@ Each layer extends the previous one, adding more fixture properties.
 ```typescript
 // fixtures/pageFixtures.ts
 export const test = base.extend<PageFixtures>({
-  loginPage:     async ({ page }, use) => { await use(new LoginPage(page));     },
-  inventoryPage: async ({ page }, use) => { await use(new InventoryPage(page)); },
-  cartPage:      async ({ page }, use) => { await use(new CartPage(page));      },
-  checkoutPage:  async ({ page }, use) => { await use(new CheckoutPage(page));  },
+  loginPage:       async ({ page }, use) => { await use(new LoginPage(page));       },
+  dashboardPage:   async ({ page }, use) => { await use(new DashboardPage(page));   },
+  adminUsersPage:  async ({ page }, use) => { await use(new AdminUsersPage(page));  },
+  addUserPage:     async ({ page }, use) => { await use(new AddUserPage(page));     },
+  recruitmentPage: async ({ page }, use) => { await use(new RecruitmentPage(page)); },
 });
 ```
 
@@ -330,7 +350,7 @@ export const test = base.extend<PageFixtures>({
 ```typescript
 // fixtures/testFixtures.ts
 export const test = pageTest.extend<DataFixtures>({
-  users:    async ({}, use) => { await use(loadJSON<Users>('data/users.json'));    },
+  users:    async ({}, use) => { await use(loadJSON<Users>('data/users.json'));       },
   testData: async ({}, use) => { await use(loadJSON<TestData>('data/testData.json')); },
 });
 ```
@@ -341,11 +361,13 @@ export const test = pageTest.extend<DataFixtures>({
 // Import ALWAYS from baseTest, never directly from Playwright
 import { test, expect } from '../baseTest';
 
-test('should add item to cart', async ({ inventoryPage, users, testData }) => {
-  //  ^^^ auto-injected ^^^    ^^^^^ auto-injected ^^^^^  ^^^^^^^^^^^^^^^^
-  await inventoryPage.navigate();
-  await inventoryPage.addProductToCart(testData.products[0].name);
-  await inventoryPage.assertCartCount(1);
+test('should add a new system user', async ({ loginPage, dashboardPage, adminUsersPage, users }) => {
+  await loginPage.navigate();
+  await loginPage.login(users.admin);
+  await loginPage.assertLoginSuccess();
+  await dashboardPage.goToAdmin();
+  await adminUsersPage.clickAddUser();
+  // ...
 });
 ```
 
@@ -362,6 +384,8 @@ The framework supports three environments, each with its own JSON settings file:
 | `dev` | [config/env/dev.json](config/env/dev.json) | 4 | 1 | 30s | true |
 | `qa` | [config/env/qa.json](config/env/qa.json) | 2 | 2 | 45s | false |
 | `prod` | [config/env/prod.json](config/env/prod.json) | 1 | 3 | 60s | true |
+
+All environments target: `https://opensource-demo.orangehrmlive.com`
 
 #### How config resolution works
 
@@ -387,43 +411,41 @@ HEADLESS=false npm run test:qa
 
 ### 5.4 Test Data
 
-Test data lives in [data/](data/) as JSON files, loaded automatically via fixtures.
+Test data lives in [data/](data/) as JSON files.
 
-#### users.json — User Personas
+#### users.json — User Credentials
 
 ```json
 {
-  "standard":         { "username": "standard_user",          "password": "secret_sauce" },
-  "lockedOut":        { "username": "locked_out_user",         "password": "secret_sauce" },
-  "problem":          { "username": "problem_user",            "password": "secret_sauce" },
-  "performanceGlitch":{ "username": "performance_glitch_user", "password": "secret_sauce" }
+  "admin":   { "username": "Admin",       "password": "admin123"     },
+  "invalid": { "username": "invaliduser", "password": "wrongpassword" }
 }
 ```
 
-| Persona | When to use |
+| Key | When to use |
 |---|---|
-| `users.standard` | Normal happy-path tests |
-| `users.lockedOut` | Verify locked account error handling |
-| `users.problem` | UI inconsistency / problem user scenarios |
-| `users.performanceGlitch` | Performance / slow-load scenarios |
+| `users.admin` | All happy-path tests that require login |
+| `users.invalid` | Negative login tests (wrong credentials) |
 
-#### testData.json — Products, Checkout, Error Messages
+#### testData.json — Error Messages
 
 ```json
 {
-  "checkout": { "firstName": "John", "lastName": "Doe", "zipCode": "10001" },
-  "products": [
-    { "name": "Sauce Labs Backpack",      "price": 29.99 },
-    { "name": "Sauce Labs Bike Light",    "price": 9.99  },
-    { "name": "Sauce Labs Bolt T-Shirt",  "price": 15.99 }
-  ],
   "errorMessages": {
-    "lockedOut":     "Epic sadface :( Sorry, this user has been locked out.",
-    "emptyUsername": "Epic sadface :( Username is required",
-    "emptyPassword": "Epic sadface :( Password is required"
+    "invalidCredentials": "Invalid credentials",
+    "emptyUsername": "Required",
+    "emptyPassword": "Required"
   }
 }
 ```
+
+#### adminUsers.json — New Users to Create
+
+Contains 2 new system user records (`testuser_01`, `testuser_02`) with role, employee name, credentials, and status. Loaded directly in `tests/regression/adminUsers.spec.ts`.
+
+#### recruitment.json — Job Vacancies to Create
+
+Contains 3 vacancy records (SE Vacancy 01–03) with job title, hiring manager, positions, description, and status. Loaded directly in `tests/regression/recruitment.spec.ts`.
 
 ---
 
@@ -441,24 +463,29 @@ Test data lives in [data/](data/) as JSON files, loaded automatically via fixtur
 ```typescript
 // Always import from baseTest — never directly from @playwright/test
 import { test, expect } from '../baseTest';
+import * as path from 'path';
+import * as fs from 'fs';
+
+// Load feature-specific JSON data directly (not via fixture)
+const data = JSON.parse(
+  fs.readFileSync(path.resolve(__dirname, '../../data/myFeature.json'), 'utf-8')
+);
 
 // Tag your describe block with @smoke or @regression
-test.describe('@smoke Login', () => {
+test.describe('@regression My Feature', () => {
 
-  // beforeEach runs before every test in this describe block
-  test.beforeEach(async ({ loginPage }) => {
+  // beforeEach runs before every test — login + navigate to starting point
+  test.beforeEach(async ({ loginPage, dashboardPage, users }) => {
     await loginPage.navigate();
+    await loginPage.login(users.admin);
+    await loginPage.assertLoginSuccess();
+    await dashboardPage.assertOnDashboard();
   });
 
   // Each test gets fixtures auto-injected by name in its parameter list
-  test('should login with standard user', async ({ loginPage, users }) => {
-    await loginPage.login(users.standard);
-    await loginPage.assertLoginSuccess();
-  });
-
-  test('should show error for locked-out user', async ({ loginPage, users, testData }) => {
-    await loginPage.login(users.lockedOut);
-    await loginPage.assertLoginError(testData.errorMessages.lockedOut);
+  test('should perform an action', async ({ dashboardPage, page }) => {
+    await dashboardPage.goToAdmin();
+    await expect(page).toHaveURL(new RegExp(data.urlPattern));
   });
 });
 ```
@@ -479,14 +506,10 @@ test.describe('@smoke My Feature', () => { ... });
 
 **4.** Declare the fixtures you need in the test function signature:
 ```typescript
-test('my test', async ({ loginPage, inventoryPage, users, testData }) => { ... });
+test('my test', async ({ loginPage, dashboardPage, users, testData }) => { ... });
 ```
 
-**5.** Use page object methods — never use raw `page.locator()` directly in tests:
-```typescript
-await loginPage.login(users.standard);
-await inventoryPage.assertOnInventoryPage();
-```
+**5.** Use page object methods — never use raw `page.locator()` directly in tests.
 
 **6.** Run the test to confirm it passes:
 ```bash
@@ -505,7 +528,8 @@ export class MyFeaturePage extends BasePage {
 
   constructor(page: Page) {
     super(page);
-    this.someButton = page.locator('[data-test="some-button"]');
+    // OrangeHRM uses OXD selectors — no data-test attributes
+    this.someButton = this.page.getByRole('button', { name: 'Some Button' });
   }
 
   async clickSomething(): Promise<void> {
@@ -588,7 +612,7 @@ npx playwright test --config=config/playwright.config.ts --grep "should login"
 ### Running in headed mode for a single file (useful when debugging a failing test)
 
 ```bash
-HEADLESS=false npx playwright test tests/smoke/login.spec.ts --config=config/playwright.config.ts
+HEADLESS=false npx playwright test tests/regression/adminUsers.spec.ts --config=config/playwright.config.ts
 ```
 
 ### Environment variable reference
@@ -650,10 +674,10 @@ After a test run, reports are generated in the `reports/` directory.
 Structured logging via Winston. Use it instead of `console.log` in page objects and utilities.
 
 ```typescript
-import { logger } from '../utils/logger';
+import logger from '../utils/logger';
 
 logger.info('Starting test run');
-logger.debug('Locator found', { selector: '[data-test="login-button"]' });
+logger.debug('Locator found', { selector: '.oxd-input' });
 logger.error('Navigation failed', { url, error });
 ```
 
@@ -664,7 +688,7 @@ Log files are written to:
 ### Helpers — `utils/helpers.ts`
 
 ```typescript
-import { retryAction, runAccessibilityScan, parsePrice, generateRandomEmail } from '../utils/helpers';
+import { retryAction, runAccessibilityScan, generateRandomEmail } from '../utils/helpers';
 
 // Retry a flaky action up to 3 times with 1s delay
 await retryAction(async () => { await someUnstableAction(); });
@@ -672,16 +696,8 @@ await retryAction(async () => { await someUnstableAction(); });
 // Run an axe accessibility scan and get violations
 const { violations } = await runAccessibilityScan(page);
 
-// Parse "$29.99" → 29.99
-const price = parsePrice('$29.99');
-
 // Generate random email for test data
 const email = generateRandomEmail(); // e.g. test_a3f2b1@example.com
-
-// Wait for a network response while performing an action
-await waitForApiResponse(page, /api\/products/, async () => {
-  await inventoryPage.loadProducts();
-});
 ```
 
 ### API Client — `utils/apiUtils.ts`
@@ -692,14 +708,14 @@ Used for API-level setup or assertions alongside UI tests.
 import { apiClient } from '../utils/apiUtils';
 
 // GET request
-const data = await apiClient.get<ProductResponse>('/api/products');
+const data = await apiClient.get<UserResponse>('/api/v2/core/users');
 
 // POST with JSON body
-const result = await apiClient.post<OrderResponse>('/api/orders', { productId: 1 });
+const result = await apiClient.post<CreateUserResponse>('/api/v2/admin/users', payload);
 
 // Authenticated request
 apiClient.setAuthToken('bearer-token-here');
-const profile = await apiClient.get<UserProfile>('/api/profile');
+const profile = await apiClient.get<UserProfile>('/api/v2/core/users/me');
 apiClient.clearAuthToken();
 ```
 
@@ -826,8 +842,8 @@ Before a single browser is launched, `global-setup.ts` sends an HTTP GET to `con
 ║           ENVIRONMENT HEALTH CHECK FAILED                ║
 ╚══════════════════════════════════════════════════════════╝
 
-  Environment : qa
-  URL         : https://www.saucedemo.com
+  Environment : dev
+  URL         : https://opensource-demo.orangehrmlive.com
   Attempts    : 3
   Last error  : fetch failed
 
@@ -843,20 +859,20 @@ Before a single browser is launched, `global-setup.ts` sends an HTTP GET to `con
 
 ```json
 {
-  "startTime": "2026-03-30T08:00:00.000Z",
-  "env": "qa",
-  "baseUrl": "https://www.saucedemo.com",
+  "startTime": "2026-03-31T08:00:00.000Z",
+  "env": "dev",
+  "baseUrl": "https://opensource-demo.orangehrmlive.com",
   "headless": true,
-  "retries": 2,
-  "workers": 2,
-  "timeout": 45000,
+  "retries": 1,
+  "workers": 4,
+  "timeout": 30000,
   "nodeVersion": "v20.11.0",
-  "platform": "linux",
-  "endTime": "2026-03-30T08:04:32.110Z",
+  "platform": "win32",
+  "endTime": "2026-03-31T08:04:32.110Z",
   "wallTimeMs": 272110,
   "results": {
-    "total": 15,
-    "passed": 15,
+    "total": 9,
+    "passed": 9,
     "failed": 0,
     "skipped": 0,
     "passRate": "100.0%"
@@ -879,18 +895,20 @@ Before a single browser is launched, `global-setup.ts` sends an HTTP GET to `con
 ### Test writing
 
 - **One concern per test** — each test should verify exactly one behaviour.
-- **Always use data-test attributes** for locators (`[data-test="element-id"]`) — they are stable across UI changes.
+- **Use OXD-stable selectors** — `getByRole`, `input[name="..."]`, `.oxd-select-wrapper`. Avoid positional CSS selectors that break when the UI reorders.
 - **Never use `page.locator()` directly in tests** — always go through page objects.
 - **Import `test` and `expect` from `../baseTest`**, never from `@playwright/test`.
 - **Use `beforeEach` for shared setup** (navigate, login) rather than duplicating it in every test.
-- **Avoid hard-coded strings** — use `testData.errorMessages.*` instead of `'Error: First Name is required'` directly.
+- **Avoid hard-coded strings** — use `testData.errorMessages.*` instead of `'Invalid credentials'` inline.
 - **Tag every test suite** with either `@smoke` or `@regression` so they can be filtered in CI.
+- **Load feature-specific JSON in the spec file** via `fs.readFileSync`, not via fixtures — this keeps the fixture layer thin.
 
 ### Page objects
 
 - **Extend BasePage** — don't reinvent navigation or waiting logic.
 - **Locators as class properties** — define them once in the constructor, reference everywhere.
-- **Methods return `this` for fluent chaining** where it makes sense (e.g., `addProductToCart` → `goToCart`).
+- **OXD dropdowns require two steps** — click the wrapper to open, then click the option. Use the `selectDropdownOption` helper pattern from `addUserPage.ts`.
+- **OXD autocomplete requires typing then waiting for the suggestion list** — see `selectEmployeeFromAutocomplete` in `addUserPage.ts` for the pattern.
 - **Keep assertions in `assert*` methods** on the page object, not inline in test steps.
 
 ### Configuration
@@ -931,6 +949,20 @@ npm run install:browsers
 1. Check if `HEADLESS` is `false` in your `.env` — CI always runs headless.
 2. Check timing — CI machines can be slower; increase `TIMEOUT` in the environment JSON.
 3. Look at the trace files uploaded as CI artifacts — they show every step with screenshots.
+
+### OXD dropdown option not found
+
+OrangeHRM dropdowns open a floating option list. Ensure you:
+1. Click the `.oxd-select-wrapper` to open the list first.
+2. Wait for `.oxd-select-option` elements to appear before clicking.
+3. Use `.filter({ hasText: optionText })` to target the right option.
+
+### Autocomplete field shows no suggestions
+
+The autocomplete requires at least one character to trigger suggestions:
+1. Type only the first word of the name (e.g. `"Peter"` not `"Peter Mac Anderson"`).
+2. Wait for `.oxd-autocomplete-option` to appear (up to 15 s).
+3. Filter by the full name to avoid ambiguous matches.
 
 ### `EPERM: operation not permitted` during `npm install`
 

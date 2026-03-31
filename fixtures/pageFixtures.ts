@@ -1,28 +1,33 @@
 import { test as base } from '@playwright/test';
 import { LoginPage } from '../pages/loginPage';
-import { InventoryPage } from '../pages/inventoryPage';
-import { CartPage } from '../pages/cartPage';
-import { CheckoutPage } from '../pages/checkoutPage';
+import { DashboardPage } from '../pages/dashboardPage';
+import { AdminUsersPage } from '../pages/adminUsersPage';
+import { AddUserPage } from '../pages/addUserPage';
+import { RecruitmentPage } from '../pages/recruitmentPage';
 
 type PageFixtures = {
   loginPage: LoginPage;
-  inventoryPage: InventoryPage;
-  cartPage: CartPage;
-  checkoutPage: CheckoutPage;
+  dashboardPage: DashboardPage;
+  adminUsersPage: AdminUsersPage;
+  addUserPage: AddUserPage;
+  recruitmentPage: RecruitmentPage;
 };
 
 export const test = base.extend<PageFixtures>({
   loginPage: async ({ page }, use) => {
     await use(new LoginPage(page));
   },
-  inventoryPage: async ({ page }, use) => {
-    await use(new InventoryPage(page));
+  dashboardPage: async ({ page }, use) => {
+    await use(new DashboardPage(page));
   },
-  cartPage: async ({ page }, use) => {
-    await use(new CartPage(page));
+  adminUsersPage: async ({ page }, use) => {
+    await use(new AdminUsersPage(page));
   },
-  checkoutPage: async ({ page }, use) => {
-    await use(new CheckoutPage(page));
+  addUserPage: async ({ page }, use) => {
+    await use(new AddUserPage(page));
+  },
+  recruitmentPage: async ({ page }, use) => {
+    await use(new RecruitmentPage(page));
   },
 });
 
