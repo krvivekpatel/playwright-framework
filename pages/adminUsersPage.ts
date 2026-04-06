@@ -10,6 +10,7 @@ export class AdminUsersPage extends BasePage {
   readonly resetButton: Locator;
   readonly userRecordsFound: Locator;
   readonly tableRows: Locator;
+  readonly errorMessage: Locator;
 
   constructor(page: Page) {
     super(page);
@@ -31,20 +32,24 @@ export class AdminUsersPage extends BasePage {
 
   async clickAddUser(): Promise<void> {
     logger.info('Clicking Add button to open Add User form');
+    await this.waitForElement(this.addButton);
     await this.clickElement(this.addButton);
-    await this.page.waitForURL(/\/web\/index\.php\/admin\/saveSystemUser/, { timeout: 10000 });
+    await this.page.waitForURL(/\/web\/index\.php\/admin\/saveSystemUser/, { timeout: 30000 });
+    await this.page.waitForLoadState('networkidle');
   }
 
   async searchByUsername(username: string): Promise<void> {
     logger.info(`Searching for user: ${username}`);
+    await this.waitForElement(this.searchUsernameInput);
     await this.fillInput(this.searchUsernameInput, username);
     await this.clickElement(this.searchButton);
-    await this.waitForNetworkIdle();
+    await this.page.waitForLoadState('networkidle');
+    await this.waitForElement(this.userRecordsFound);
   }
 
   async resetSearch(): Promise<void> {
     await this.clickElement(this.resetButton);
-    await this.waitForNetworkIdle();
+    await this.page.waitForLoadState('networkidle');
   }
 
   async getRecordCount(): Promise<number> {

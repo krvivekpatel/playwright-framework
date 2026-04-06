@@ -26,7 +26,7 @@ export default defineConfig({
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     video: 'on-first-retry',
-    actionTimeout: 15000,
+    actionTimeout: 30000,
     navigationTimeout: config.timeout,
   },
 

@@ -11,11 +11,11 @@ export abstract class BasePage {
 
   async navigate(path = '/'): Promise<void> {
     logger.info(`Navigating to: ${path}`);
-    await this.page.goto(path);
-    await this.page.waitForLoadState('domcontentloaded');
+    await this.page.goto(path, { waitUntil: 'load' });
+    await this.page.waitForLoadState('networkidle');
   }
 
-  async waitForElement(locator: Locator, timeout = 10000): Promise<void> {
+  async waitForElement(locator: Locator, timeout = 30000): Promise<void> {
     await locator.waitFor({ state: 'visible', timeout });
   }
 

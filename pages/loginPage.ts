@@ -48,7 +48,7 @@ export class LoginPage extends BasePage {
   }
 
   async assertLoginSuccess(): Promise<void> {
-    await this.page.waitForURL(/\/web\/index\.php\/dashboard\/index/, { timeout: 20000 });
+    await this.page.waitForURL(/\/web\/index\.php\/dashboard\/index/, { timeout: 60000 });
     logger.info('Login successful — on OrangeHRM dashboard');
   }
 

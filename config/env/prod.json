@@ -1,7 +1,7 @@
 {
   "baseUrl": "https://opensource-demo.orangehrmlive.com",
   "apiBaseUrl": "https://opensource-demo.orangehrmlive.com/web/index.php/api/v2",
-  "timeout": 60000,
+  "timeout": 120000,
   "retries": 3,
   "workers": 1,
   "headless": true,

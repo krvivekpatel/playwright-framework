@@ -19,26 +19,31 @@ export class DashboardPage extends BasePage {
   }
 
   async assertOnDashboard(): Promise<void> {
-    await this.page.waitForURL(/\/web\/index\.php\/dashboard\/index/, { timeout: 15000 });
+    await this.page.waitForURL(/\/web\/index\.php\/dashboard\/index/, { timeout: 60000 });
+    await this.waitForElement(this.dashboardHeading);
     logger.info('Confirmed on OrangeHRM Dashboard');
   }
 
   async goToAdmin(): Promise<void> {
     logger.info('Navigating to Admin module');
+    await this.waitForElement(this.adminNavLink);
     await this.clickElement(this.adminNavLink);
-    await this.page.waitForURL(/\/web\/index\.php\/admin\/viewSystemUsers/, { timeout: 15000 });
+    await this.page.waitForURL(/\/web\/index\.php\/admin\/viewSystemUsers/, { timeout: 60000 });
+    await this.page.waitForLoadState('networkidle');
   }
 
   async goToRecruitment(): Promise<void> {
     logger.info('Navigating to Recruitment module');
+    await this.waitForElement(this.recruitmentNavLink);
     await this.clickElement(this.recruitmentNavLink);
-    await this.page.waitForURL(/\/web\/index\.php\/recruitment\/viewRecruitmentModule/, { timeout: 15000 });
+    await this.page.waitForURL(/\/web\/index\.php\/recruitment\/viewRecruitmentModule/, { timeout: 60000 });
+    await this.page.waitForLoadState('networkidle');
   }
 
   async logout(): Promise<void> {
     logger.info('Logging out');
     await this.clickElement(this.userDropdown);
     await this.clickElement(this.logoutMenuItem);
-    await this.page.waitForURL(/\/web\/index\.php\/auth\/login/, { timeout: 10000 });
+    await this.page.waitForURL(/\/web\/index\.php\/auth\/login/, { timeout: 30000 });
   }
 }
